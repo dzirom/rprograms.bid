@@ -6,43 +6,90 @@ setTimeout(() => {
 }, 15000);
 */
 
+const localeProps = {
+    en: {
+        localeName: 'EN',
+        indexFileName: 'index.html',
+        headerFileName: 'header.htm',
+        footerFileName: 'footer.htm'
+    },
+    ru: {
+        localeName: 'RU',
+        indexFileName: 'index_ru.html',
+        headerFileName: 'header_ru.htm',
+        footerFileName: 'footer_ru.htm'
+    }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
 
-    fetch('footer.htm?ts=' + Date.now())
+    const currentUrl = window.location.href;
+    const currLocale = currentUrl.endsWith('_ru.html') ? 'ru' : 'en';
+
+    fetch(`${localeProps[currLocale].footerFileName}?ts=` + Date.now())
         .then(response => {
             return response.text()
         })
         .then(data => {
-            document.querySelector("footer").innerHTML = data;
+            document.querySelector('footer').innerHTML = data;
+            fetch('locale.htm?ts=' + Date.now())
+                .then(response => {
+                    return response.text()
+                })
+                .then(data => {
+                    document.querySelector('.locale').innerHTML = data;
+                    setLocaleLang(localeProps[currLocale].localeName);
+                });
         });
 
+    if (!currentUrl.endsWith('/index.html')) {
+        loadHeaderFromIndex(currLocale);
+    }
+    if (currentUrl.match(/\/contacts(_\w\w)?\.html$/)) {
+        addContactHandler();
+    } else if (currentUrl.match(/\/products(_\w\w)?\.html$/)) {
 
-    const currentUrl = window.location.href;
-
-    fetch('data.json?ts=' + Date.now())
-    .then(response => {
-        return response.text()
-    })
-    .then(text_data => {
-        const data = JSON.parse(text_data);
-        if (!currentUrl.endsWith('/index.html')) {
-            loadHeaderFromIndex();
-        }
-        if (currentUrl.endsWith('/contacts.html')) {
-            addContactHandler();
-        } else if (currentUrl.endsWith('/products.html')) {
+        fetch('data.json?ts=' + Date.now())
+        .then(response => {
+            return response.text()
+        })
+        .then(text_data => {
+            const data = JSON.parse(text_data);
             //displayProducts(data);
-        }
-    });
+        });
+    }
+
 
 });
+
+function setLocaleLang(currLocale) {
+
+    const localeBlock = document.getElementsByClassName('locale')[0];
+
+    const langElem = localeBlock.getElementsByClassName('lang')[0];
+
+    const listElem = localeBlock.getElementsByTagName('ul')[0];
+
+    langElem.innerText = currLocale;
+
+    langElem.addEventListener('click', (event) => {
+        if (listElem.style.display !== 'inline-block') {
+            listElem.style.display = 'inline-block';
+        } else {
+            listElem.style.display = 'none';
+        }
+
+    });
+
+    localeBlock.style.display = 'inline-block';
+}
 
 /**
  * It's made so since search engine bot will index the website from index.html
  * and there is static structure while in other pages it can be dinamical content
  */
-function loadHeaderFromIndex() {
-    fetch('index.html?ts=' + Date.now())
+function loadHeaderFromIndex(currLocale) {
+    fetch(`${localeProps[currLocale].indexFileName}?ts=` + Date.now())
         .then(response => {
             return response.text()
         })
@@ -50,7 +97,7 @@ function loadHeaderFromIndex() {
             const parser = new DOMParser();
             const htmlDoc = parser.parseFromString(text_data, 'text/html');
             const headerEl = htmlDoc.querySelector('header');
-            document.querySelector("header").innerHTML = headerEl.innerHTML;
+            document.querySelector('header').innerHTML = headerEl.innerHTML;
         });
 }
 
